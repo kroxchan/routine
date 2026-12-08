@@ -1,0 +1,23 @@
+# OS & IDE
+.DS_Store
+._*
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Xcode user state
+**/xcuserdata/
+*.xcuserstate
+
+# Node / Build / Env
+node_modules/
+dist/
+build/
+logs/
+.cache/
+.env.local
+.env.*.local
+*.tsbuildinfo
+.swc/

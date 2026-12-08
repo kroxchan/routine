@@ -1,0 +1,459 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000010000000000000001 /* RoutineApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000010000000000000001 /* RoutineApp.swift */; };
+		A10000020000000000000001 /* RoutineModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000020000000000000001 /* RoutineModels.swift */; };
+		A10000030000000000000001 /* RoutineActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000030000000000000001 /* RoutineActivityAttributes.swift */; };
+		A10000040000000000000001 /* RoutineStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000040000000000000001 /* RoutineStore.swift */; };
+		A10000050000000000000001 /* LiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000050000000000000001 /* LiveActivityManager.swift */; };
+		A10000060000000000000001 /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000060000000000000001 /* NotificationManager.swift */; };
+		A10000070000000000000001 /* AIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000070000000000000001 /* AIService.swift */; };
+		A10000080000000000000001 /* RoutineIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000080000000000000001 /* RoutineIntents.swift */; };
+		A10000090000000000000001 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000090000000000000001 /* RootView.swift */; };
+		A10000100000000000000001 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000100000000000000001 /* TodayView.swift */; };
+		A10000110000000000000001 /* BackfillSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000110000000000000001 /* BackfillSheet.swift */; };
+		A10000120000000000000001 /* ReconcileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000120000000000000001 /* ReconcileView.swift */; };
+		A10000130000000000000001 /* AdjustView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000130000000000000001 /* AdjustView.swift */; };
+		A10000140000000000000001 /* AIChatGoalSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000140000000000000001 /* AIChatGoalSheet.swift */; };
+		A10000150000000000000001 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000150000000000000001 /* SettingsView.swift */; };
+		A10000160000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F10000160000000000000001 /* Assets.xcassets */; };
+		A10000170000000000000001 /* RoutineWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = P10000020000000000000001 /* RoutineWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A20000010000000000000001 /* RoutineModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000020000000000000001 /* RoutineModels.swift */; };
+		A20000020000000000000001 /* RoutineActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000030000000000000001 /* RoutineActivityAttributes.swift */; };
+		A20000030000000000000001 /* RoutineIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000080000000000000001 /* RoutineIntents.swift */; };
+		A20000040000000000000001 /* RoutineWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000010000000000000001 /* RoutineWidgetBundle.swift */; };
+		A20000050000000000000001 /* RoutineLiveActivityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000020000000000000001 /* RoutineLiveActivityView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		D10000010000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = R10000010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = T10000020000000000000001;
+			remoteInfo = RoutineWidgetExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		E10000010000000000000001 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A10000170000000000000001 /* RoutineWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		F10000010000000000000001 /* RoutineApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutineApp.swift; sourceTree = "<group>"; };
+		F10000020000000000000001 /* RoutineModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutineModels.swift; sourceTree = "<group>"; };
+		F10000030000000000000001 /* RoutineActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutineActivityAttributes.swift; sourceTree = "<group>"; };
+		F10000040000000000000001 /* RoutineStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutineStore.swift; sourceTree = "<group>"; };
+		F10000050000000000000001 /* LiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityManager.swift; sourceTree = "<group>"; };
+		F10000060000000000000001 /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
+		F10000070000000000000001 /* AIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIService.swift; sourceTree = "<group>"; };
+		F10000080000000000000001 /* RoutineIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutineIntents.swift; sourceTree = "<group>"; };
+		F10000090000000000000001 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		F10000100000000000000001 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
+		F10000110000000000000001 /* BackfillSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackfillSheet.swift; sourceTree = "<group>"; };
+		F10000120000000000000001 /* ReconcileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReconcileView.swift; sourceTree = "<group>"; };
+		F10000130000000000000001 /* AdjustView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdjustView.swift; sourceTree = "<group>"; };
+		F10000140000000000000001 /* AIChatGoalSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIChatGoalSheet.swift; sourceTree = "<group>"; };
+		F10000150000000000000001 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		F10000160000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F10000170000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F20000010000000000000001 /* RoutineWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutineWidgetBundle.swift; sourceTree = "<group>"; };
+		F20000020000000000000001 /* RoutineLiveActivityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutineLiveActivityView.swift; sourceTree = "<group>"; };
+		F20000030000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		P10000010000000000000001 /* Routine.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Routine.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		P10000020000000000000001 /* RoutineWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RoutineWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B10000020000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B20000020000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		G10000010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				G10000020000000000000001 /* Routine */,
+				G10000080000000000000001 /* RoutineWidgetExtension */,
+				G10000090000000000000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		G10000020000000000000001 /* Routine */ = {
+			isa = PBXGroup;
+			children = (
+				F10000010000000000000001 /* RoutineApp.swift */,
+				G10000030000000000000001 /* Models */,
+				G10000040000000000000001 /* Services */,
+				G10000050000000000000001 /* Intents */,
+				G10000060000000000000001 /* Views */,
+				F10000160000000000000001 /* Assets.xcassets */,
+				F10000170000000000000001 /* Info.plist */,
+			);
+			path = Routine;
+			sourceTree = "<group>";
+		};
+		G10000030000000000000001 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				F10000020000000000000001 /* RoutineModels.swift */,
+				F10000030000000000000001 /* RoutineActivityAttributes.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		G10000040000000000000001 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				F10000040000000000000001 /* RoutineStore.swift */,
+				F10000050000000000000001 /* LiveActivityManager.swift */,
+				F10000060000000000000001 /* NotificationManager.swift */,
+				F10000070000000000000001 /* AIService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		G10000050000000000000001 /* Intents */ = {
+			isa = PBXGroup;
+			children = (
+				F10000080000000000000001 /* RoutineIntents.swift */,
+			);
+			path = Intents;
+			sourceTree = "<group>";
+		};
+		G10000060000000000000001 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				F10000090000000000000001 /* RootView.swift */,
+				F10000100000000000000001 /* TodayView.swift */,
+				F10000110000000000000001 /* BackfillSheet.swift */,
+				F10000120000000000000001 /* ReconcileView.swift */,
+				F10000130000000000000001 /* AdjustView.swift */,
+				F10000140000000000000001 /* AIChatGoalSheet.swift */,
+				F10000150000000000000001 /* SettingsView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		G10000080000000000000001 /* RoutineWidgetExtension */ = {
+			isa = PBXGroup;
+			children = (
+				F20000010000000000000001 /* RoutineWidgetBundle.swift */,
+				F20000020000000000000001 /* RoutineLiveActivityView.swift */,
+				F20000030000000000000001 /* Info.plist */,
+			);
+			path = RoutineWidgetExtension;
+			sourceTree = "<group>";
+		};
+		G10000090000000000000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				P10000010000000000000001 /* Routine.app */,
+				P10000020000000000000001 /* RoutineWidgetExtension.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		T10000010000000000000001 /* Routine */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C10000020000000000000001 /* Build configuration list for PBXNativeTarget "Routine" */;
+			buildPhases = (
+				B10000010000000000000001 /* Sources */,
+				B10000020000000000000001 /* Frameworks */,
+				B10000030000000000000001 /* Resources */,
+				E10000010000000000000001 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D10000020000000000000001 /* PBXTargetDependency */,
+			);
+			name = Routine;
+			productName = Routine;
+			productReference = P10000010000000000000001 /* Routine.app */;
+			productType = "com.apple.product-type.application";
+		};
+		T10000020000000000000001 /* RoutineWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C10000030000000000000001 /* Build configuration list for PBXNativeTarget "RoutineWidgetExtension" */;
+			buildPhases = (
+				B20000010000000000000001 /* Sources */,
+				B20000020000000000000001 /* Frameworks */,
+				B20000030000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RoutineWidgetExtension;
+			productName = RoutineWidgetExtension;
+			productReference = P10000020000000000000001 /* RoutineWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		R10000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = C10000010000000000000001 /* Build configuration list for PBXProject "Routine" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = zh_CN;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				zh_CN,
+				en,
+				Base,
+			);
+			mainGroup = G10000010000000000000001;
+			productRefGroup = G10000090000000000000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				T10000010000000000000001 /* Routine */,
+				T10000020000000000000001 /* RoutineWidgetExtension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		B10000030000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000160000000000000001 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B20000030000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		B10000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000010000000000000001 /* RoutineApp.swift in Sources */,
+				A10000020000000000000001 /* RoutineModels.swift in Sources */,
+				A10000030000000000000001 /* RoutineActivityAttributes.swift in Sources */,
+				A10000040000000000000001 /* RoutineStore.swift in Sources */,
+				A10000050000000000000001 /* LiveActivityManager.swift in Sources */,
+				A10000060000000000000001 /* NotificationManager.swift in Sources */,
+				A10000070000000000000001 /* AIService.swift in Sources */,
+				A10000080000000000000001 /* RoutineIntents.swift in Sources */,
+				A10000090000000000000001 /* RootView.swift in Sources */,
+				A10000100000000000000001 /* TodayView.swift in Sources */,
+				A10000110000000000000001 /* BackfillSheet.swift in Sources */,
+				A10000120000000000000001 /* ReconcileView.swift in Sources */,
+				A10000130000000000000001 /* AdjustView.swift in Sources */,
+				A10000140000000000000001 /* AIChatGoalSheet.swift in Sources */,
+				A10000150000000000000001 /* SettingsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B20000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A20000010000000000000001 /* RoutineModels.swift in Sources */,
+				A20000020000000000000001 /* RoutineActivityAttributes.swift in Sources */,
+				A20000030000000000000001 /* RoutineIntents.swift in Sources */,
+				A20000040000000000000001 /* RoutineWidgetBundle.swift in Sources */,
+				A20000050000000000000001 /* RoutineLiveActivityView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D10000020000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = T10000020000000000000001 /* RoutineWidgetExtension */;
+			targetProxy = D10000010000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		K10000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		K10000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		K20000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Routine/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.myroutine.personal.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		K20000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Routine/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.myroutine.personal.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+		K30000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = RoutineWidgetExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.myroutine.personal.app.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG WIDGET_EXTENSION";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		K30000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = RoutineWidgetExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.myroutine.personal.app.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = WIDGET_EXTENSION;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		C10000010000000000000001 /* Build configuration list for PBXProject "Routine" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				K10000010000000000000001 /* Debug */,
+				K10000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C10000020000000000000001 /* Build configuration list for PBXNativeTarget "Routine" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				K20000010000000000000001 /* Debug */,
+				K20000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C10000030000000000000001 /* Build configuration list for PBXNativeTarget "RoutineWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				K30000010000000000000001 /* Debug */,
+				K30000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = R10000010000000000000001 /* Project object */;
+}

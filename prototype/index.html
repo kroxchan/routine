@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Routine · 「此刻」一屏原型</title>
+<style>
+  :root {
+    --sleep: #7B7FF2;
+    --work: #3B9EDB;
+    --learn: #F2A43A;
+    --life: #2FBF8A;
+    /* 5-level type scale */
+    --t-xs: 12px;
+    --t-sm: 14px;
+    --t-md: 17px;
+    --t-lg: 22px;
+    --ease: cubic-bezier(.22, 1, .36, 1);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    background: #DDE1E8;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+
+  /* ---------- Stage / device frame ---------- */
+  .stage { height: 100dvh; display: flex; align-items: center; justify-content: center; gap: 32px; }
+  .phone {
+    position: relative; overflow: hidden;
+    width: 100vw; height: 100dvh;
+    color: var(--fg);
+    transition: color .8s var(--ease);
+  }
+  @media (min-width: 640px) {
+    .phone { width: 390px; height: 844px; border-radius: 48px; box-shadow: 0 30px 80px rgba(15,23,42,.25), 0 0 0 10px #0F172A; }
+    .phone.se { width: 375px; height: 667px; border-radius: 28px; }
+  }
+
+  /* ---------- Themes (driven by sky) ---------- */
+  .phone[data-theme="light"] { --fg: #0F172A; --fg2: rgba(15,23,42,.62); --fg3: rgba(15,23,42,.38); --glass: rgba(255,255,255,.66); --glass-b: rgba(255,255,255,.9); --track: rgba(15,23,42,.07); --shadow: 0 8px 24px rgba(15,23,42,.08); }
+  .phone[data-theme="dark"]  { --fg: #F8FAFC; --fg2: rgba(248,250,252,.68); --fg3: rgba(248,250,252,.38); --glass: rgba(255,255,255,.09); --glass-b: rgba(255,255,255,.14); --track: rgba(255,255,255,.09); --shadow: 0 8px 24px rgba(0,0,0,.25); }
+
+  .sky { position: absolute; inset: 0; z-index: 0; }
+  .sky > div { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s var(--ease); }
+  .sky .dawn  { background: linear-gradient(180deg, #FFCFA3 0%, #FFE6D2 40%, #F5F1EE 100%); }
+  .sky .day   { background: linear-gradient(180deg, #D7E9FF 0%, #EEF4FB 45%, #F6F7FA 100%); }
+  .sky .dusk  { background: linear-gradient(180deg, #2A2654 0%, #5E3C78 50%, #B9667A 100%); }
+  .sky .night { background: linear-gradient(180deg, #070B1F 0%, #131A42 55%, #1E2457 100%); }
+  .phone[data-sky="dawn"] .sky .dawn, .phone[data-sky="day"] .sky .day,
+  .phone[data-sky="dusk"] .sky .dusk, .phone[data-sky="night"] .sky .night { opacity: 1; }
+  .stars { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s; pointer-events: none;
+    background-image:
+      radial-gradient(1.2px 1.2px at 12% 8%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 28% 18%, #fff 50%, transparent 51%),
+      radial-gradient(1.4px 1.4px at 46% 6%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 64% 14%, #fff 50%, transparent 51%),
+      radial-gradient(1.2px 1.2px at 82% 9%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 90% 26%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 8% 30%, #fff 50%, transparent 51%),
+      radial-gradient(1.3px 1.3px at 72% 32%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 38% 28%, #fff 50%, transparent 51%);
+    animation: twinkle 5s ease-in-out infinite alternate; }
+  .phone[data-sky="night"] .stars { opacity: .85; }
+  .phone[data-sky="dusk"] .stars { opacity: .35; }
+  @keyframes twinkle { from { filter: brightness(.7); } to { filter: brightness(1.2); } }
+
+  /* ---------- Screen layout: strict one-screen ---------- */
+  .screen {
+    position: absolute; inset: 0; z-index: 1;
+    display: flex; flex-direction: column; gap: 12px;
+    padding: calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 86px);
+    transition: opacity .25s var(--ease), transform .25s var(--ease);
+  }
+  @media (min-width: 640px) { .screen { padding-top: 54px; padding-bottom: 96px; } .phone.se .screen { padding-top: 22px; padding-bottom: 84px; gap: 10px; } }
+  .screen.hidden { opacity: 0; transform: translateY(6px); pointer-events: none; }
+
+  header { display: flex; align-items: center; justify-content: space-between; flex: none; }
+  .date { font-size: var(--t-lg); font-weight: 700; letter-spacing: -.3px; line-height: 1.1; }
+  .date-sub { font-size: var(--t-xs); color: var(--fg2); margin-top: 3px; display: flex; gap: 6px; align-items: center; }
+  .pill { font-size: var(--t-xs); font-weight: 600; padding: 6px 11px; border-radius: 999px; background: var(--glass); border: 1px solid var(--glass-b); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+  .mode-toggle { text-decoration: underline dotted; text-underline-offset: 3px; }
+
+  /* Dial */
+  .dial-wrap { flex: 1 1 auto; min-height: 0; position: relative; container-type: size; display: grid; place-items: center; }
+  .dial-box { position: relative; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); }
+  .dial-box svg { width: 100%; height: 100%; overflow: visible; }
+  .dial-center { position: absolute; inset: 22%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .dc-label { font-size: clamp(11px, 4.4cqmin, var(--t-sm)); font-weight: 600; color: var(--fg2); display: flex; align-items: center; gap: 6px; }
+  .dc-dot { width: 7px; height: 7px; border-radius: 50%; animation: pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: .55; } }
+  .dc-time { font-size: clamp(26px, 13cqmin, 46px); font-weight: 700; letter-spacing: -1px; font-variant-numeric: tabular-nums; line-height: 1.1; margin-top: 4px; }
+  .dc-sub { font-size: clamp(11px, 4cqmin, var(--t-xs)); color: var(--fg2); margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+  /* Primary adaptive action */
+  .primary {
+    flex: none; height: 62px; border-radius: 22px; padding: 0 8px 0 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--fg); color: var(--bg-on, #fff);
+    box-shadow: 0 12px 28px rgba(15,23,42,.22);
+    transition: transform .18s var(--spring), background .5s;
+    position: relative; overflow: hidden;
+  }
+  .phone[data-theme="dark"] .primary { color: #0F172A; box-shadow: 0 12px 30px rgba(0,0,0,.35); }
+  .primary .p-text { text-align: left; }
+  .primary .p-title { font-size: var(--t-md); font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .primary .p-sub { font-size: var(--t-xs); opacity: .62; margin-top: 2px; }
+  .primary .p-go { width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center; color: #fff; flex: none; }
+  .press:active { transform: scale(.96); }
+
+  /* Module chips: four balanced modules */
+  .chips { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .chip {
+    border-radius: 20px; padding: 10px 4px 9px; display: flex; flex-direction: column; align-items: center; gap: 5px;
+    background: var(--glass); border: 1px solid var(--glass-b);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    transition: transform .18s var(--spring), background .35s, color .35s, box-shadow .35s;
+    position: relative;
+  }
+  .chip .ring { width: 38px; height: 38px; position: relative; }
+  .chip .ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .chip .ring .ic { position: absolute; inset: 0; display: grid; place-items: center; }
+  .chip .c-label { font-size: var(--t-xs); font-weight: 600; color: var(--fg2); }
+  .chip .c-val { font-size: var(--t-sm); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+  .chip .c-val small { font-size: 10px; font-weight: 500; color: var(--fg3); margin-left: 1px; }
+  .chip.active { color: #fff; box-shadow: 0 10px 22px -6px var(--c); border-color: transparent; }
+  .chip.active .c-label, .chip.active .c-val small { color: rgba(255,255,255,.8); }
+  .chip .live { position: absolute; top: 8px; right: 9px; width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: pulse 1.6s infinite; }
+  .chip .done { position: absolute; top: 6px; right: 7px; font-size: 10px; }
+
+  /* Weekly tiny step */
+  .step {
+    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 14px; border-radius: 20px; text-align: left;
+    background: var(--glass); border: 1px solid var(--glass-b);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    transition: transform .18s var(--spring);
+  }
+  .step .s-k { font-size: var(--t-xs); color: var(--fg2); font-weight: 600; }
+  .step .s-t { font-size: var(--t-sm); font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dots { display: flex; gap: 5px; flex: none; }
+  .dots span { width: 9px; height: 9px; border-radius: 50%; background: var(--track); transition: background .3s, transform .3s var(--spring); }
+  .dots span.on { background: var(--life); }
+  .dots span.today { box-shadow: 0 0 0 2px var(--fg3); }
+  .dots span.rest { background: transparent; box-shadow: inset 0 0 0 1.5px var(--fg3); }
+
+  /* Bottom nav */
+  nav {
+    position: absolute; z-index: 5; left: 18px; right: 18px; bottom: calc(env(safe-area-inset-bottom) + 14px);
+    height: 58px; border-radius: 22px; padding: 6px; display: flex; gap: 4px;
+    background: var(--glass); border: 1px solid var(--glass-b);
+    backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    box-shadow: var(--shadow);
+  }
+  @media (min-width: 640px) { nav { bottom: 24px; } .phone.se nav { bottom: 14px; } }
+  nav button { flex: 1; border-radius: 16px; font-size: var(--t-sm); font-weight: 600; color: var(--fg2); display: flex; align-items: center; justify-content: center; gap: 6px; transition: background .3s, color .3s; }
+  nav button.on { background: var(--glass-b); color: var(--fg); }
+
+  /* Sheet */
+  .backdrop { position: absolute; inset: 0; z-index: 20; background: rgba(2,6,23,.35); opacity: 0; pointer-events: none; transition: opacity .3s; }
+  .backdrop.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: absolute; z-index: 21; left: 0; right: 0; bottom: 0; max-height: 88%;
+    background: #F7F8FA; color: #0F172A; border-radius: 28px 28px 0 0;
+    padding: 10px 18px calc(env(safe-area-inset-bottom) + 18px);
+    transform: translateY(105%); transition: transform .42s var(--ease);
+    display: flex; flex-direction: column; gap: 14px; overflow: auto;
+  }
+  .sheet.open { transform: none; }
+  .grab { width: 38px; height: 5px; border-radius: 3px; background: #CBD5E1; margin: 0 auto 2px; }
+  .sh-title { font-size: var(--t-lg); font-weight: 700; letter-spacing: -.3px; }
+  .sh-sub { font-size: var(--t-xs); color: #64748B; margin-top: 4px; }
+  .strip { display: flex; height: 10px; border-radius: 6px; overflow: hidden; background: #E2E8F0; gap: 2px; }
+  .strip div { transition: flex-grow .3s var(--ease); }
+  .rows { background: #fff; border-radius: 20px; padding: 4px 14px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 11px 0; }
+  .row + .row { border-top: 1px solid #F1F5F9; }
+  .row .r-ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: #fff; flex: none; }
+  .row .r-name { font-size: var(--t-sm); font-weight: 600; flex: 1; }
+  .row .r-tag { font-size: 10px; font-weight: 600; color: #94A3B8; margin-left: 6px; }
+  .stepper { display: flex; align-items: center; gap: 6px; }
+  .stepper button { width: 34px; height: 34px; border-radius: 12px; background: #F1F5F9; font-size: 18px; font-weight: 600; color: #334155; transition: transform .15s var(--spring); }
+  .stepper button:active { transform: scale(.88); }
+  .stepper .v { min-width: 50px; text-align: center; font-size: var(--t-md); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .moods { display: flex; gap: 8px; }
+  .moods button { flex: 1; height: 44px; border-radius: 14px; background: #fff; font-size: var(--t-sm); font-weight: 600; border: 1.5px solid transparent; transition: all .2s; }
+  .moods button.on { border-color: #0F172A; }
+  .cta { height: 56px; border-radius: 18px; background: #0F172A; color: #fff; font-size: var(--t-md); font-weight: 700; transition: transform .18s var(--spring); }
+  .cta:active { transform: scale(.97); }
+  .ghost { height: 44px; border-radius: 14px; background: #fff; font-size: var(--t-sm); font-weight: 600; }
+  .demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .demo-grid button { padding: 12px; border-radius: 14px; background: #fff; text-align: left; font-size: var(--t-sm); font-weight: 600; }
+  .demo-grid button small { display: block; font-size: var(--t-xs); color: #64748B; font-weight: 500; margin-top: 2px; }
+
+  /* Moments (completion ceremonies) */
+  .moment { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 32px; opacity: 0; pointer-events: none; transition: opacity .5s var(--ease); overflow: hidden; color: #fff; }
+  .moment.open { opacity: 1; pointer-events: auto; }
+  .moment.sunrise { background: linear-gradient(180deg, #1B2150 0%, #6B4A8A 35%, #F29A76 70%, #FFD3A1 100%); color: #3B1D0E; }
+  .moment.night { background: linear-gradient(180deg, #050816 0%, #111845 60%, #222A66 100%); }
+  .m-sun { position: absolute; left: 50%; width: 180px; height: 180px; margin-left: -90px; border-radius: 50%; bottom: -200px;
+    background: radial-gradient(circle, #FFF6D6 0%, #FFD27A 45%, rgba(255,190,110,0) 70%); transition: bottom 1.6s var(--ease) .1s; }
+  .moment.sunrise.open .m-sun { bottom: 34%; }
+  .m-moon { width: 72px; height: 72px; border-radius: 50%; box-shadow: inset -18px -8px 0 0 #F6F1D5; transform: rotate(-20deg) translateY(30px); opacity: 0; transition: all 1.2s var(--ease) .2s; margin-bottom: 26px; }
+  .moment.night.open .m-moon { opacity: 1; transform: rotate(-20deg); }
+  .moment .stars { opacity: 0; transition: opacity 1.6s .4s; }
+  .moment.night.open .stars { opacity: 1; }
+  .m-body { position: relative; z-index: 1; opacity: 0; transform: translateY(14px); transition: all .7s var(--ease) .7s; }
+  .moment.open .m-body { opacity: 1; transform: none; }
+  .m-h { font-size: 40px; font-weight: 800; letter-spacing: -1px; }
+  .m-big { font-size: var(--t-md); font-weight: 600; margin-top: 8px; opacity: .9; }
+  .m-cmp { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-size: var(--t-sm); font-weight: 700; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.55); }
+  .moment.night .m-cmp { background: rgba(255,255,255,.12); }
+  .m-card { margin-top: 26px; background: rgba(255,255,255,.7); border-radius: 22px; padding: 14px; width: 100%; max-width: 320px; text-align: left; }
+  .m-card .k { font-size: var(--t-xs); font-weight: 600; opacity: .7; }
+  .m-card .t { font-size: var(--t-sm); font-weight: 700; margin: 3px 0 12px; }
+  .m-card .btns { display: flex; gap: 8px; }
+  .m-card .btns button { flex: 1; height: 42px; border-radius: 14px; font-size: var(--t-sm); font-weight: 700; background: #3B1D0E; color: #FFE6CC; transition: transform .15s var(--spring); }
+  .m-card .btns button.sec { background: rgba(59,29,14,.1); color: #3B1D0E; }
+  .m-card .btns button:active { transform: scale(.95); }
+  .m-skip { margin-top: 18px; font-size: var(--t-xs); opacity: .6; }
+
+  /* Toast */
+  .toast { position: absolute; z-index: 40; left: 50%; top: calc(env(safe-area-inset-top) + 14px); transform: translate(-50%, -140%); background: #0F172A; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: var(--t-sm); font-weight: 600; white-space: nowrap; transition: transform .4s var(--spring); box-shadow: 0 10px 24px rgba(0,0,0,.25); }
+  @media (min-width: 640px) { .toast { top: 50px; } }
+  .toast.show { transform: translate(-50%, 0); }
+
+  /* Rhythm screen */
+  .card { background: var(--glass); border: 1px solid var(--glass-b); border-radius: 22px; padding: 14px; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+  .r-hero { flex: none; }
+  .r-kicker { font-size: var(--t-xs); font-weight: 600; color: var(--fg2); }
+  .r-big { font-size: var(--t-lg); font-weight: 800; letter-spacing: -.4px; margin-top: 4px; line-height: 1.25; }
+  .r-big em { font-style: normal; color: var(--life); }
+  .chart-card { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .chart-card svg { flex: 1; min-height: 0; width: 100%; }
+  .legend { display: flex; justify-content: space-between; font-size: var(--t-xs); color: var(--fg2); margin-bottom: 6px; }
+  .bal { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .bal .card { padding: 10px; text-align: center; }
+  .bal .b-v { font-size: var(--t-md); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .bal .b-l { font-size: var(--t-xs); color: var(--fg2); margin-top: 2px; }
+  .bal .b-bar { height: 5px; border-radius: 3px; background: var(--track); margin-top: 7px; overflow: hidden; }
+  .bal .b-bar i { display: block; height: 100%; border-radius: 3px; }
+  .miles { flex: none; display: flex; gap: 8px; }
+  .mile { flex: 1; padding: 10px; border-radius: 18px; text-align: center; background: var(--glass); border: 1px solid var(--glass-b); }
+  .mile .mi { font-size: 20px; }
+  .mile .mt { font-size: var(--t-xs); font-weight: 700; margin-top: 2px; }
+  .mile .ms { font-size: 10px; color: var(--fg2); }
+  .mile.locked { opacity: .45; }
+
+  /* Me screen */
+  .me-list .li { display: flex; justify-content: space-between; align-items: center; padding: 13px 2px; font-size: var(--t-sm); font-weight: 600; }
+  .me-list .li + .li { border-top: 1px solid var(--track); }
+  .me-list .li span:last-child { color: var(--fg2); font-weight: 500; }
+  .switch { width: 44px; height: 26px; border-radius: 13px; background: var(--track); position: relative; transition: background .25s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .25s var(--spring); }
+  .switch.on { background: var(--life); }
+  .switch.on::after { transform: translateX(18px); }
+
+  /* Compact mode for short viewports (iPhone SE etc.) */
+  @media (max-height: 700px) {
+    .primary { height: 56px; }
+    .chip { padding: 8px 4px 7px; gap: 4px; }
+    .chip .ring { width: 32px; height: 32px; }
+    .step { padding: 10px 12px; }
+  }
+  .phone.se .primary { height: 56px; }
+  .phone.se .chip { padding: 8px 4px 7px; gap: 4px; }
+  .phone.se .chip .ring { width: 32px; height: 32px; }
+  .phone.se .step { padding: 10px 12px; }
+
+  /* Desktop demo panel */
+  .panel { display: none; width: 260px; background: #fff; border-radius: 22px; padding: 18px; box-shadow: 0 10px 30px rgba(15,23,42,.08); color: #0F172A; }
+  @media (min-width: 900px) { .panel { display: block; } }
+  .panel h3 { margin: 0 0 4px; font-size: var(--t-md); }
+  .panel p { margin: 0 0 14px; font-size: var(--t-xs); color: #64748B; line-height: 1.5; }
+  .panel .grp { font-size: var(--t-xs); font-weight: 700; color: #94A3B8; margin: 14px 0 8px; letter-spacing: .5px; }
+  .panel .demo-grid button { background: #F1F5F9; }
+  .panel .demo-grid button.on { background: #0F172A; color: #fff; }
+  .panel .demo-grid button.on small { color: #CBD5E1; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone" id="phone" data-sky="night" data-theme="dark">
+    <div class="sky"><div class="dawn"></div><div class="day"></div><div class="dusk"></div><div class="night"></div><div class="stars"></div></div>
+
+    <!-- ===== 此刻 ===== -->
+    <section class="screen" id="scr-now">
+      <header>
+        <button id="dateBtn" style="text-align:left">
+          <div class="date" id="dateText">12月3日 周四</div>
+          <div class="date-sub"><span class="mode-toggle" id="modeText">工作日</span><span>·</span><span id="clockText">22:45</span></div>
+        </button>
+        <span class="pill" id="journey">🌱 第 23 天</span>
+      </header>
+
+      <div class="dial-wrap"><div class="dial-box">
+        <svg id="dial" viewBox="0 0 300 300"></svg>
+        <div class="dial-center">
+          <div class="dc-label"><span class="dc-dot" id="dcDot"></span><span id="dcLabel">此刻 · 生活</span></div>
+          <div class="dc-time" id="dcTime">0:00</div>
+          <div class="dc-sub" id="dcSub"></div>
+        </div>
+      </div></div>
+
+      <button class="primary press" id="primary">
+        <div class="p-text"><div class="p-title" id="pTitle"></div><div class="p-sub" id="pSub"></div></div>
+        <div class="p-go" id="pGo"></div>
+      </button>
+
+      <div class="chips" id="chips"></div>
+
+      <button class="step press" id="stepBtn">
+        <div style="min-width:0">
+          <div class="s-k" id="stepK">本周小步 · 3/7</div>
+          <div class="s-t">起床后 10 分钟内拉开窗帘</div>
+        </div>
+        <div class="dots" id="dots"></div>
+      </button>
+    </section>
+
+    <!-- ===== 节律 ===== -->
+    <section class="screen hidden" id="scr-rhythm">
+      <header><div><div class="date">节律</div><div class="date-sub">近 4 周 · 你在变稳</div></div><span class="pill">🌱 第 23 天</span></header>
+      <div class="card r-hero">
+        <div class="r-kicker">起床时间波动</div>
+        <div class="r-big">±2h10m → <em>±38m</em><br><span style="font-size:var(--t-sm);font-weight:600;color:var(--fg2)">比第 1 周稳定了 3 倍多</span></div>
+      </div>
+      <div class="card chart-card">
+        <div class="legend"><span>每天起床时间</span><span>— 目标 07:30</span></div>
+        <svg id="scatter" viewBox="0 0 320 180" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="bal" id="bal"></div>
+      <div class="miles">
+        <div class="mile"><div class="mi">🌱</div><div class="mt">7 天</div><div class="ms">开始记录</div></div>
+        <div class="mile"><div class="mi">🌿</div><div class="mt">21 天</div><div class="ms">节律成形</div></div>
+        <div class="mile locked"><div class="mi">🌳</div><div class="mt">66 天</div><div class="ms">还有 43 天</div></div>
+      </div>
+    </section>
+
+    <!-- ===== 我 ===== -->
+    <section class="screen hidden" id="scr-me">
+      <header><div><div class="date">我</div><div class="date-sub">你已经养成的东西</div></div></header>
+      <div class="card">
+        <div class="r-kicker">已养成</div>
+        <div class="me-list">
+          <div class="li"><span>☀ 每天 08:00 前起床</span><span>21 天前养成</span></div>
+          <div class="li"><span>📖 睡前读 20 分钟</span><span>9 天前养成</span></div>
+        </div>
+      </div>
+      <div class="card me-list">
+        <div class="li"><span>目标结构</span><span>睡 8 · 工 8 · 学 1 · 生活 7</span></div>
+        <div class="li"><span>目标起床</span><span>07:30（每周提前 15 分）</span></div>
+        <div class="li"><span>每周休息日</span><span>2 天不计入</span></div>
+        <div class="li"><span>触感音效</span><button class="switch on" id="soundSw" aria-label="音效"></button></div>
+      </div>
+      <div class="card" style="font-size:var(--t-xs);color:var(--fg2);line-height:1.6">
+        原生壳版本：桌面小组件显示表盘 · 锁屏实时活动显示计时 · 系统振动反馈 · 早晚推送一键签到。
+      </div>
+    </section>
+
+    <nav>
+      <button class="on" data-tab="now">此刻</button>
+      <button data-tab="rhythm">节律</button>
+      <button data-tab="me">我</button>
+    </nav>
+
+    <div class="backdrop" id="backdrop"></div>
+    <div class="sheet" id="sheet"></div>
+    <div class="moment" id="moment"></div>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <aside class="panel">
+    <h3>演示控制</h3>
+    <p>切换一天中的时段，看首页如何自适应。手机上可点左上角日期打开同样的面板。</p>
+    <div class="grp">时段</div>
+    <div class="demo-grid" id="panelTimes"></div>
+    <div class="grp">机型</div>
+    <div class="demo-grid">
+      <button id="dev14" class="on">iPhone 14<small>390 × 844</small></button>
+      <button id="devSE">iPhone SE<small>375 × 667</small></button>
+    </div>
+  </aside>
+</div>
+
+<script>
+/* ================= Icons ================= */
+const ICONS = {
+  sleep: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  work: '<rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+  learn: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+  life: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  play: '<polygon points="7 4 20 12 7 20 7 4" fill="currentColor"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+};
+const icon = (n, s = 18, sw = 2) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
+
+/* ================= Model ================= */
+const MOD = {
+  sleep: { label: '睡眠', color: 'var(--sleep)', hex: '#7B7FF2', target: 8 },
+  work:  { label: '工作', color: 'var(--work)',  hex: '#3B9EDB', target: 8 },
+  learn: { label: '学习', color: 'var(--learn)', hex: '#F2A43A', target: 1 },
+  life:  { label: '生活', color: 'var(--life)',  hex: '#2FBF8A', target: 7 },
+};
+const KEYS = ['sleep', 'work', 'learn', 'life'];
+const WAKE_TARGET = 7 * 60 + 30, BED_TARGET = 23 * 60 + 30, LAST_WEEK_AVG_WAKE = 8 * 60 + 5;
+
+// A realistic day (minutes). Prototype rebuilds "today so far" from this up to the demo time.
+const SEED = [
+  ['sleep', -55, 7 * 60 + 52], ['life', 472, 560], ['work', 560, 730], ['life', 730, 805],
+  ['work', 805, 1120], ['life', 1120, 1215], ['learn', 1215, 1262], ['life', 1262, 1440],
+];
+const PRESETS = [
+  { t: 7 * 60 + 18, name: '清晨', sub: '还在睡 → 起床' },
+  { t: 10 * 60 + 40, name: '上午', sub: '工作计时中' },
+  { t: 15 * 60 + 30, name: '下午', sub: '工作计时中' },
+  { t: 19 * 60 + 10, name: '傍晚', sub: '生活中' },
+  { t: 20 * 60 + 35, name: '晚上', sub: '学习计时中' },
+  { t: 22 * 60 + 45, name: '深夜', sub: '该收尾了' },
+];
+
+const S = {
+  base: 22 * 60 + 45, realStart: Date.now(), entries: [], holiday: false,
+  week: [1, 1, 0, null, null, null, null], todayIdx: 3, // Mon..Sun, Thu = today
+  sound: true, tab: 'now', mood: null, est: null,
+};
+const nowSec = () => S.base * 60 + (Date.now() - S.realStart) / 1000;
+const active = () => S.entries.find(e => e.e === null) || null;
+
+function loadPreset(t) {
+  S.base = t; S.realStart = Date.now();
+  const T = t * 60;
+  S.entries = SEED.filter(([, s]) => s * 60 < T).map(([cat, s, e]) => ({ cat, s: s * 60, e: e * 60 >= T ? null : e * 60 }));
+  S.week[S.todayIdx] = null;
+  render(true);
+}
+
+function totals() {
+  const n = nowSec(), out = { sleep: 0, work: 0, learn: 0, life: 0 };
+  for (const e of S.entries) out[e.cat] += Math.max(0, (e.e ?? n) - Math.max(0, e.s));
+  return out;
+}
+
+/* ================= Formatting ================= */
+const pad = n => String(n).padStart(2, '0');
+const hhmm = sec => { const m = Math.floor(((sec / 60) % 1440 + 1440) % 1440); return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
+const clock = sec => { sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return h ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`; };
+const dur = sec => { const m = Math.round(sec / 60); const h = Math.floor(m / 60); return h ? (m % 60 ? `${h}h${pad(m % 60)}m` : `${h}h`) : `${m}m`; };
+const hrs = sec => sec >= 3600 ? (sec / 3600).toFixed(1).replace(/\.0$/, '') + 'h' : Math.round(sec / 60) + 'm';
+
+/* ================= Feedback: haptic + sound ================= */
+let ac;
+function feel(kind = 'tap') {
+  try { navigator.vibrate && navigator.vibrate(kind === 'done' ? [10, 40, 16] : kind === 'start' ? 14 : 8); } catch (e) {}
+  if (!S.sound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = kind === 'done' ? [523.25, 659.25, 783.99] : kind === 'start' ? [440, 659.25] : [620];
+    notes.forEach((f, i) => {
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .07;
+      o.type = 'sine'; o.frequency.setValueAtTime(f, t);
+      if (kind === 'tap') o.frequency.exponentialRampToValueAtTime(320, t + .04);
+      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(kind === 'tap' ? .03 : .04, t + .01);
+      g.gain.exponentialRampToValueAtTime(.0001, t + (kind === 'tap' ? .05 : .32));
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .35);
+    });
+  } catch (e) {}
+}
+let toastT;
+function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2200); }
+const $ = s => document.querySelector(s);
+
+/* ================= Actions ================= */
+function startCat(cat) {
+  const n = nowSec(), a = active();
+  if (a) a.e = n;
+  S.entries.push({ cat, s: n, e: null });
+}
+function onChip(cat) {
+  const a = active();
+  if (cat === 'sleep') { a && a.cat === 'sleep' ? wake() : openWrapUp(); return; }
+  if (a && a.cat === cat) {
+    if (cat === 'life') { feel(); toast('正在生活中，享受就好 🌿'); return; }
+    const d = nowSec() - a.s; startCat('life'); feel('done'); toast(`${MOD[cat].label} ${dur(d)} · 回到生活`);
+  } else {
+    startCat(cat); feel('start'); toast(`开始${MOD[cat].label}`);
+  }
+  render();
+}
+function wake() {
+  const a = active(); if (!a) return;
+  const slept = nowSec() - a.s; startCat('life'); feel('done');
+  const nowMin = Math.floor(nowSec() / 60) % 1440, diff = LAST_WEEK_AVG_WAKE - nowMin;
+  const cmp = diff > 0 ? `↑ 比上周平均早 ${diff} 分钟` : diff === 0 ? '和上周平均一样稳' : `比上周晚 ${-diff} 分钟，起来就是胜利`;
+  showMoment('sunrise', `
+    <div class="m-sun"></div>
+    <div class="m-body">
+      <div class="m-h">早安</div>
+      <div class="m-big">${hhmm(nowSec())} 起床 · 睡了 ${dur(slept)}</div>
+      <div class="m-cmp">${cmp}</div>
+      <div class="m-card">
+        <div class="k">本周小步 · 现在正好</div>
+        <div class="t">起床后 10 分钟内拉开窗帘，让光告诉身体：天亮了</div>
+        <div class="btns"><button id="mDone">拉开了 ✓</button><button class="sec" id="mLater">等下再说</button></div>
+      </div>
+    </div>`);
+  $('#mDone').onclick = () => { S.week[S.todayIdx] = 1; feel('done'); closeMoment(); toast(`做到了 · 本周 ${S.week.filter(x => x === 1).length}/7`); render(); };
+  $('#mLater').onclick = () => { feel(); closeMoment(); render(); };
+  render();
+}
+function onPrimary() {
+  const a = active(), n = nowSec(), m = Math.floor(n / 60) % 1440;
+  const p = primaryState(a, m);
+  p.run();
+}
+function primaryState(a, m) {
+  const t = totals();
+  if (a && a.cat === 'sleep') return { title: `${icon('sun', 20)} 我起床了`, sub: `目标 ${hhmm(WAKE_TARGET * 60)} · 已睡 ${dur(nowSec() - a.s)}`, color: '#F2A43A', go: 'sun', run: wake };
+  if (m >= 21 * 60 + 30 || m < 4 * 60) return { title: `${icon('sleep', 20)} 准备睡了`, sub: `收尾今天，约 30 秒 · ${hhmm(BED_TARGET * 60)} 前入睡最佳`, color: MOD.sleep.hex, go: 'arrow', run: openWrapUp };
+  if (a && a.cat !== 'life') return { title: `结束${MOD[a.cat].label}`, sub: `已 ${dur(nowSec() - a.s)} · 结束后回到生活`, color: MOD[a.cat].hex, go: 'stop', run: () => onChip(a.cat) };
+  if (!S.holiday && m >= 8 * 60 + 30 && m < 18 * 60 && t.work < 8 * 3600) return { title: '开始工作', sub: `今日已 ${hrs(t.work)} · 目标 8h`, color: MOD.work.hex, go: 'play', run: () => onChip('work') };
+  if (t.learn < 3600 && m < 22 * 60) return { title: '开始学习 · 每日阅读', sub: `今日已 ${hrs(t.learn)} · 25 分钟就够`, color: MOD.learn.hex, go: 'play', run: () => onChip('learn') };
+  return { title: '享受生活', sub: '标记此刻在做什么（可选）', color: MOD.life.hex, go: 'life', run: openLifePick };
+}
+
+/* ================= Sheets ================= */
+function openSheet(html) { $('#sheet').innerHTML = '<div class="grab"></div>' + html; $('#sheet').classList.add('open'); $('#backdrop').classList.add('open'); }
+function closeSheet() { $('#sheet').classList.remove('open'); $('#backdrop').classList.remove('open'); }
+
+function openLifePick() {
+  feel();
+  const dims = ['家人', '朋友', '运动', '兴趣', '休息', '独处'];
+  openSheet(`<div><div class="sh-title">此刻在享受什么？</div><div class="sh-sub">可选 · 用来看生活是否平衡，不记也没关系</div></div>
+    <div class="demo-grid" style="grid-template-columns:1fr 1fr 1fr">${dims.map(d => `<button data-d="${d}" style="text-align:center">${d}</button>`).join('')}</div>`);
+  $('#sheet').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { feel('start'); closeSheet(); toast(`已标记：${b.dataset.d}`); });
+}
+
+function openWrapUp() {
+  feel();
+  const t = totals(), tracked = {};
+  const v = {};
+  KEYS.forEach(k => { tracked[k] = t[k] > 0; v[k] = Math.round(t[k] / 1800) / 2; });
+  S.est = v;
+  const row = k => `<div class="row">
+      <div class="r-ic" style="background:${MOD[k].color}">${icon(k, 16)}</div>
+      <div class="r-name">${MOD[k].label}<span class="r-tag">${tracked[k] ? '已计时 · 可修正' : '估算'}</span></div>
+      <div class="stepper"><button data-k="${k}" data-d="-0.5">−</button><div class="v" id="v-${k}">${v[k]}h</div><button data-k="${k}" data-d="0.5">+</button></div>
+    </div>`;
+  openSheet(`
+    <div><div class="sh-title">收尾今天</div><div class="sh-sub">计时过的已经填好；忘了计的，凭感觉估一下就行</div></div>
+    <div class="strip" id="strip"></div>
+    <div class="rows">${KEYS.map(row).join('')}</div>
+    <div><div class="sh-sub" style="margin:0 0 8px">今天整体感觉（可选）</div>
+      <div class="moods">${['😌 平静', '🙂 还行', '😫 好累', '✨ 很棒'].map(x => `<button>${x}</button>`).join('')}</div></div>
+    <button class="cta" id="goSleep">记好了，去睡觉 🌙</button>
+    <button class="ghost" id="notYet">还不睡，只保存</button>`);
+  const paintStrip = () => {
+    const sum = KEYS.reduce((a, k) => a + v[k], 0), rest = Math.max(0, 24 - sum);
+    $('#strip').innerHTML = KEYS.map(k => `<div style="flex-grow:${v[k]};background:${MOD[k].color}"></div>`).join('') + `<div style="flex-grow:${rest};background:#E2E8F0"></div>`;
+  };
+  paintStrip();
+  $('#sheet').querySelectorAll('.stepper button').forEach(b => b.onclick = () => {
+    const k = b.dataset.k; v[k] = Math.max(0, Math.min(16, v[k] + Number(b.dataset.d)));
+    $('#v-' + k).textContent = v[k] + 'h'; feel(); paintStrip();
+  });
+  $('#sheet').querySelectorAll('.moods button').forEach(b => b.onclick = () => { $('#sheet').querySelectorAll('.moods button').forEach(x => x.classList.remove('on')); b.classList.add('on'); feel(); });
+  $('#goSleep').onclick = goSleep;
+  $('#notYet').onclick = () => { feel('done'); closeSheet(); toast('今天已记好 ✓'); };
+}
+function goSleep() {
+  closeSheet(); startCat('sleep'); feel('done');
+  const n = nowSec(), wakeAt = n + 8 * 3600;
+  const target = hhmm(WAKE_TARGET * 60);
+  showMoment('night', `
+    <div class="stars"></div>
+    <div class="m-body" style="display:flex;flex-direction:column;align-items:center">
+      <div class="m-moon"></div>
+      <div class="m-h">晚安</div>
+      <div class="m-big">今天记好了，剩下的交给睡眠</div>
+      <div class="m-cmp">现在睡 → 睡满 8h 是 ${hhmm(wakeAt)} · 目标 ${target}</div>
+      <div class="m-skip">轻点任意处关闭</div>
+    </div>`);
+  $('#moment').onclick = () => { closeMoment(); $('#moment').onclick = null; };
+  render();
+}
+function showMoment(kind, html) { const m = $('#moment'); m.onclick = null; m.className = 'moment ' + kind; m.innerHTML = html; requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('open'))); }
+function closeMoment() { $('#moment').classList.remove('open'); }
+
+function openDemo() {
+  feel();
+  openSheet(`<div><div class="sh-title">演示控制</div><div class="sh-sub">切到一天中的不同时段，看首页如何自适应</div></div>
+    <div class="demo-grid" id="sheetTimes"></div>
+    <button class="ghost" id="holi">切换 工作日 / 休息日</button>`);
+  fillTimes($('#sheetTimes'), true);
+  $('#holi').onclick = () => { S.holiday = !S.holiday; feel(); closeSheet(); render(); toast(S.holiday ? '今天是休息日，工作不计入' : '今天是工作日'); };
+}
+function fillTimes(el, closeAfter) {
+  el.innerHTML = PRESETS.map((p, i) => `<button data-i="${i}" class="${S.base === p.t ? 'on' : ''}">${hhmm(p.t * 60)} ${p.name}<small>${p.sub}</small></button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => {
+    feel(); closeMoment(); loadPreset(PRESETS[+b.dataset.i].t);
+    if (closeAfter) closeSheet();
+    fillTimes($('#panelTimes'), false);
+  });
+}
+
+/* ================= Render ================= */
+function skyFor(m) { if (m >= 300 && m < 480) return 'dawn'; if (m >= 480 && m < 1020) return 'day'; if (m >= 1020 && m < 1200) return 'dusk'; return 'night'; }
+
+const R = 116, CX = 150, CY = 150;
+const pt = (r, deg) => [CX + r * Math.sin(deg * Math.PI / 180), CY - r * Math.cos(deg * Math.PI / 180)];
+function arc(r, a0, a1) {
+  if (a1 - a0 >= 359.99) a1 = a0 + 359.99;
+  const [x0, y0] = pt(r, a0), [x1, y1] = pt(r, a1);
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+const deg = sec => (sec / 86400) * 360;
+
+function renderDial() {
+  const n = nowSec(), a = active();
+  let s = `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="var(--track)" stroke-width="20"/>`;
+  // hour ticks
+  for (let h = 0; h < 24; h++) {
+    const big = h % 6 === 0, [x0, y0] = pt(R + 15, h * 15), [x1, y1] = pt(R + (big ? 21 : 18), h * 15);
+    s += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="var(--fg3)" stroke-width="${big ? 1.6 : 1}" stroke-linecap="round"/>`;
+  }
+  [[0, '0'], [6, '6'], [12, '12'], [18, '18']].forEach(([h, l]) => { const [x, y] = pt(R - 26, h * 15); s += `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--fg3)">${l}</text>`; });
+  // target sleep window (dashed, inner)
+  const rIn = R - 14;
+  s += `<path d="${arc(rIn, deg(BED_TARGET * 60), 360)}" fill="none" stroke="${MOD.sleep.hex}" stroke-opacity=".7" stroke-width="2.5" stroke-dasharray="2 4" stroke-linecap="round"/>`;
+  s += `<path d="${arc(rIn, 0, deg(WAKE_TARGET * 60))}" fill="none" stroke="${MOD.sleep.hex}" stroke-opacity=".7" stroke-width="2.5" stroke-dasharray="2 4" stroke-linecap="round"/>`;
+  const [wx, wy] = pt(rIn, deg(WAKE_TARGET * 60));
+  s += `<circle cx="${wx}" cy="${wy}" r="3.5" fill="${MOD.sleep.hex}"/>`;
+  // recorded segments
+  for (const e of S.entries) {
+    const s0 = Math.max(0, e.s), s1 = e.e ?? n;
+    if (s1 - s0 < 60) continue;
+    let a0 = deg(s0) + .5, a1 = deg(s1) - .5;
+    if (a1 <= a0) continue;
+    const live = e.e === null;
+    s += `<path d="${arc(R, a0, a1)}" fill="none" stroke="${MOD[e.cat].hex}" stroke-width="20" ${live ? 'opacity=".95"' : ''}/>`;
+  }
+  // now marker
+  const [nx, ny] = pt(R, deg(n));
+  const c = a ? MOD[a.cat].hex : '#fff';
+  s += `<circle cx="${nx}" cy="${ny}" r="14" fill="${c}" opacity=".25"><animate attributeName="r" values="11;16;11" dur="2s" repeatCount="indefinite"/></circle>`;
+  s += `<circle cx="${nx}" cy="${ny}" r="8" fill="#fff" stroke="${c}" stroke-width="3"/>`;
+  $('#dial').innerHTML = s;
+
+  // center text
+  const t = totals();
+  if (a) {
+    const m = MOD[a.cat];
+    $('#dcDot').style.background = m.hex;
+    if (a.cat === 'life') {
+      $('#dcLabel').textContent = '此刻 · 生活';
+      $('#dcTime').textContent = hrs(t.life);
+      $('#dcSub').textContent = `今日生活 · 目标 ${MOD.life.target}h`;
+    } else {
+      $('#dcLabel').textContent = a.cat === 'sleep' ? '睡眠中' : `正在${m.label}`;
+      $('#dcTime').textContent = clock(n - a.s);
+      $('#dcSub').textContent = a.cat === 'sleep' ? `${hhmm(a.s)} 入睡 · 目标 ${hhmm(WAKE_TARGET * 60)} 起` : `${hhmm(a.s)} 开始 · 今日${m.label} ${hrs(t[a.cat])}`;
+    }
+  }
+}
+
+function ring(p, color, size = 38) {
+  const r = 16, C = 2 * Math.PI * r;
+  return `<svg viewBox="0 0 38 38" width="100%" height="100%"><circle cx="19" cy="19" r="${r}" fill="none" stroke="currentColor" stroke-opacity=".14" stroke-width="3"/>
+    <circle cx="19" cy="19" r="${r}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - Math.min(1, p))}" style="transition:stroke-dashoffset .6s var(--ease)"/></svg>`;
+}
+
+function renderChips() {
+  const t = totals(), a = active();
+  $('#chips').innerHTML = KEYS.map(k => {
+    const m = MOD[k], on = a && a.cat === k;
+    const target = k === 'work' && S.holiday ? 0 : m.target;
+    const p = target ? t[k] / (target * 3600) : 0;
+    const val = k === 'work' && S.holiday && t.work === 0 ? '休息' : hrs(t[k]);
+    return `<button class="chip press ${on ? 'active' : ''}" data-k="${k}" style="--c:${m.hex};${on ? `background:${m.hex}` : ''}">
+      ${on && k !== 'life' ? '<span class="live"></span>' : ''}${!on && p >= 1 ? '<span class="done">✓</span>' : ''}
+      <div class="ring">${ring(p, on ? '#fff' : m.hex)}<div class="ic" style="color:${on ? '#fff' : m.hex}">${icon(k, 16)}</div></div>
+      <div class="c-label">${m.label}</div>
+      <div class="c-val">${val}${target ? `<small>/${target}h</small>` : ''}</div>
+    </button>`;
+  }).join('');
+  $('#chips').querySelectorAll('.chip').forEach(b => b.onclick = () => onChip(b.dataset.k));
+}
+
+function renderPrimary() {
+  const m = Math.floor(nowSec() / 60) % 1440, p = primaryState(active(), m);
+  $('#pTitle').innerHTML = p.title; $('#pSub').textContent = p.sub;
+  $('#pGo').innerHTML = icon(p.go, 20); $('#pGo').style.background = p.color;
+}
+
+function renderStep() {
+  const done = S.week.filter(x => x === 1).length;
+  $('#stepK').textContent = `本周小步 · ${done}/7（5 天即达成）`;
+  $('#dots').innerHTML = S.week.map((x, i) => `<span class="${x === 1 ? 'on' : ''} ${i === S.todayIdx ? 'today' : ''} ${i > 4 && x !== 1 ? 'rest' : ''}"></span>`).join('');
+}
+
+let lastSky;
+function render(force) {
+  const n = nowSec(), m = Math.floor(n / 60) % 1440;
+  const sky = skyFor(m), ph = $('#phone');
+  if (sky !== lastSky || force) { ph.dataset.sky = sky; ph.dataset.theme = (sky === 'dawn' || sky === 'day') ? 'light' : 'dark'; lastSky = sky; }
+  $('#clockText').textContent = hhmm(n);
+  $('#modeText').textContent = S.holiday ? '休息日' : '工作日';
+  renderDial(); renderChips(); renderPrimary(); renderStep();
+}
+function tick() { // light per-second update (no chip rebuild to keep press animations smooth)
+  const n = nowSec(); $('#clockText').textContent = hhmm(n); renderDial(); renderPrimary();
+}
+
+/* ================= Rhythm screen ================= */
+function renderRhythm() {
+  // 28 days of wake times converging toward target (deterministic pseudo-random)
+  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const pts = Array.from({ length: 28 }, (_, i) => {
+    const center = 10.6 - (i / 27) * 2.9, spread = 2.2 - (i / 27) * 1.6;
+    return center + (rnd() - .5) * 2 * spread;
+  });
+  const W = 320, H = 180, y = h => H - 12 - ((h - 6) / (13 - 6)) * (H - 24), x = i => 12 + i * ((W - 24) / 27);
+  let s = '';
+  [7, 9, 11].forEach(h => s += `<line x1="0" x2="${W}" y1="${y(h)}" y2="${y(h)}" stroke="var(--track)" stroke-width="1"/><text x="2" y="${y(h) - 3}" font-size="9" fill="var(--fg3)">${h}:00</text>`);
+  // convergence band
+  const top = [], bot = [];
+  for (let i = 0; i < 28; i++) { const c = 10.6 - (i / 27) * 2.9, sp = 2.2 - (i / 27) * 1.6; top.push(`${x(i)},${y(c + sp)}`); bot.unshift(`${x(i)},${y(c - sp)}`); }
+  s += `<polygon points="${top.concat(bot).join(' ')}" fill="var(--life)" opacity=".13"/>`;
+  s += `<line x1="0" x2="${W}" y1="${y(7.5)}" y2="${y(7.5)}" stroke="var(--sleep)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  pts.forEach((h, i) => s += `<circle cx="${x(i)}" cy="${y(h)}" r="${i === 27 ? 5 : 3.4}" fill="${i >= 21 ? 'var(--life)' : 'var(--fg3)'}"/>`);
+  [0, 7, 14, 21].forEach((d, k) => s += `<text x="${x(d)}" y="${H - 1}" font-size="9" fill="var(--fg3)">第${k + 1}周</text>`);
+  $('#scatter').innerHTML = s;
+  const avg = { sleep: 7.4, work: 8.6, learn: .8, life: 6.2 };
+  $('#bal').innerHTML = KEYS.map(k => `<div class="card"><div class="b-v">${avg[k]}h</div><div class="b-l">日均${MOD[k].label}</div><div class="b-bar"><i style="width:${Math.min(100, avg[k] / MOD[k].target * 100)}%;background:${MOD[k].hex}"></i></div></div>`).join('');
+}
+
+/* ================= Wiring ================= */
+$('#primary').onclick = onPrimary;
+$('#stepBtn').onclick = () => {
+  const cur = S.week[S.todayIdx];
+  S.week[S.todayIdx] = cur === 1 ? null : 1; feel(cur === 1 ? 'tap' : 'done');
+  toast(cur === 1 ? '已撤销今天的打卡' : `做到了 · 本周 ${S.week.filter(x => x === 1).length}/7`);
+  renderStep();
+};
+$('#dateBtn').onclick = openDemo;
+$('#backdrop').onclick = closeSheet;
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  if (S.tab === b.dataset.tab) return; feel(); S.tab = b.dataset.tab;
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  ['now', 'rhythm', 'me'].forEach(k => $('#scr-' + k).classList.toggle('hidden', k !== S.tab));
+});
+$('#soundSw').onclick = e => { S.sound = !S.sound; e.currentTarget.classList.toggle('on', S.sound); feel(); };
+$('#dev14').onclick = () => { $('#phone').classList.remove('se'); $('#dev14').classList.add('on'); $('#devSE').classList.remove('on'); };
+$('#devSE').onclick = () => { $('#phone').classList.add('se'); $('#devSE').classList.add('on'); $('#dev14').classList.remove('on'); };
+
+fillTimes($('#panelTimes'), false);
+renderRhythm();
+const q = new URLSearchParams(location.search);
+if (q.get('device') === 'se') $('#devSE').click();
+loadPreset(q.has('t') ? Number(q.get('t')) : 22 * 60 + 45);
+setInterval(tick, 1000);
+setInterval(() => renderChips(), 15000);
+</script>
+</body>
+</html>
