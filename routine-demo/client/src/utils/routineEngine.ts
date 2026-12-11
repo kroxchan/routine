@@ -280,33 +280,79 @@ export function computeDaySummary(
 }
 
 /**
- * Resolve overlaps when backfilling a time entry (PRD 3.2):
- * Existing closed entries overlapping [start, end] are truncated or removed.
+ * Resolve overlaps when backfilling or editing a time entry (PRD 3.2):
+ * - Always replaces any existing entry with the same id (including ongoing entries).
+ * - Ensures at most one ongoing (endAt === null) entry exists.
+ * - Clips/closes/removes any existing closed or ongoing entries overlapping
+ *   [newStart, newEnd] (for ongoing newEntry, effective end is max(now, newStart)).
  */
 export function resolveOverlaps(
   entries: TimeEntry[],
-  newEntry: TimeEntry
+  newEntry: TimeEntry,
+  nowIso?: string
 ): { entries: TimeEntry[]; hadOverlap: boolean } {
-  if (!newEntry.endAt) {
-    return { entries: [...entries, newEntry], hadOverlap: false };
-  }
+  const nowMs = nowIso ? dayjs(nowIso).valueOf() : Date.now();
   const newStart = dayjs(newEntry.startAt).valueOf();
-  const newEnd = dayjs(newEntry.endAt).valueOf();
+  const newEnd = newEntry.endAt
+    ? dayjs(newEntry.endAt).valueOf()
+    : Math.max(nowMs, newStart);
+  const MIN_CLIP_MS = 60 * 1000;
+
   let hadOverlap = false;
   const next: TimeEntry[] = [];
 
   entries.forEach((item: TimeEntry) => {
     if (item.id === newEntry.id) return;
+
+    const s = dayjs(item.startAt).valueOf();
+
+    // Case 1: existing entry is ongoing (endAt === null)
     if (!item.endAt) {
-      next.push(item);
+      // If the new entry is also ongoing, close or drop the previous ongoing one
+      if (!newEntry.endAt) {
+        hadOverlap = true;
+        if (s < newStart && newStart - s >= MIN_CLIP_MS) {
+          next.push({ ...item, endAt: newEntry.startAt });
+        }
+        return;
+      }
+
+      // New entry is closed [newStart, newEnd]. Check overlap with ongoing [s, max(nowMs, s)].
+      const itemEffEnd = Math.max(nowMs, s);
+      if (itemEffEnd <= newStart || s >= newEnd) {
+        next.push(item);
+        return;
+      }
+
+      hadOverlap = true;
+      // Same category backfill overlapping an ongoing timer (e.g. user said "woke up at 09:00"
+      // while sleep timer was still running) -> replace/close the stale ongoing timer.
+      if (item.category === newEntry.category) {
+        return;
+      }
+
+      // Different category backfill overlapping an ongoing timer:
+      // e.g. sleep timer still running since 01:33 and user logs work 09:00-10:00 ->
+      // auto-close the ongoing sleep at 09:00.
+      if (s < newStart && newStart - s >= MIN_CLIP_MS) {
+        next.push({ ...item, endAt: newEntry.startAt });
+        return;
+      }
+      // Ongoing started inside/after newEntry: shift start if still in past, else drop
+      if (newEnd < nowMs - MIN_CLIP_MS) {
+        next.push({ ...item, startAt: newEntry.endAt });
+      }
       return;
     }
-    const s = dayjs(item.startAt).valueOf();
+
+    // Case 2: existing entry is closed [s, e]
     const e = dayjs(item.endAt).valueOf();
+    if (e <= s) return;
     if (e <= newStart || s >= newEnd) {
       next.push(item);
       return;
     }
+
     hadOverlap = true;
     // Completely covered
     if (s >= newStart && e <= newEnd) {
@@ -314,21 +360,29 @@ export function resolveOverlaps(
     }
     // Truncate right tail
     if (s < newStart && e <= newEnd) {
-      next.push({ ...item, endAt: newEntry.startAt });
+      if (newStart - s >= MIN_CLIP_MS) {
+        next.push({ ...item, endAt: newEntry.startAt });
+      }
       return;
     }
     // Truncate left head
     if (s >= newStart && e > newEnd) {
-      next.push({ ...item, startAt: newEntry.endAt });
+      if (newEntry.endAt && e - newEnd >= MIN_CLIP_MS) {
+        next.push({ ...item, startAt: newEntry.endAt });
+      }
       return;
     }
-    // Splits existing entry into two
-    next.push({ ...item, endAt: newEntry.startAt });
-    next.push({
-      ...item,
-      id: `${item.id}_split_${Date.now()}`,
-      startAt: newEntry.endAt,
-    });
+    // Splits existing entry into two (only keep right piece if newEntry is closed)
+    if (newStart - s >= MIN_CLIP_MS) {
+      next.push({ ...item, endAt: newEntry.startAt });
+    }
+    if (newEntry.endAt && e - newEnd >= MIN_CLIP_MS) {
+      next.push({
+        ...item,
+        id: `${item.id}_split_${Date.now()}`,
+        startAt: newEntry.endAt,
+      });
+    }
   });
 
   next.push(newEntry);
@@ -337,6 +391,44 @@ export function resolveOverlaps(
       dayjs(a.startAt).valueOf() - dayjs(b.startAt).valueOf()
   );
   return { entries: next, hadOverlap };
+}
+
+/**
+ * Self-heal corrupted or overlapping time entries (e.g. duplicate IDs or overlapping
+ * sleep/work intervals from legacy bugs) on state hydration.
+ * Later entries in the array win on duplicate IDs and overlaps.
+ */
+export function sanitizeTimeEntries(
+  entries: TimeEntry[],
+  nowIso?: string
+): TimeEntry[] {
+  if (!Array.isArray(entries) || entries.length === 0) return [];
+
+  // 1. Deduplicate by id, keeping the latest occurrence
+  const dedupedById: TimeEntry[] = [];
+  const seenIds = new Set<string>();
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const item = entries[i];
+    if (!item || !item.id || !item.startAt) continue;
+    if (seenIds.has(item.id)) continue;
+    seenIds.add(item.id);
+    dedupedById.push(item);
+  }
+  dedupedById.reverse();
+
+  // 2. Replay closed entries first, then ongoing entry(ies), resolving any overlaps
+  //    so that newer edits/active entries cleanly clip older overlapping segments.
+  const closed = dedupedById.filter((e) => e.endAt !== null);
+  const ongoing = dedupedById.filter((e) => e.endAt === null);
+
+  let clean: TimeEntry[] = [];
+  for (const item of closed) {
+    clean = resolveOverlaps(clean, item, nowIso).entries;
+  }
+  for (const item of ongoing) {
+    clean = resolveOverlaps(clean, item, nowIso).entries;
+  }
+  return clean;
 }
 
 function median(values: number[]): number | null {

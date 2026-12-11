@@ -414,7 +414,7 @@ export const CoachPage: React.FC<CoachPageProps> = ({
             action.crossMidnightStart,
           );
           nextStartAt = pair.startAt;
-          nextEndAt = existing.endAt ? pair.endAt : null;
+          nextEndAt = action.endHHMM ? pair.endAt : existing.endAt;
         }
         upsertTimeEntry({
           id: existing.id,

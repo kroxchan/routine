@@ -58,6 +58,7 @@ import {
   getAdjustmentStats,
   getMondayStr,
   resolveOverlaps,
+  sanitizeTimeEntries,
   todayStr,
 } from '../utils/routineEngine';
 
@@ -75,6 +76,9 @@ function parseRoutineState(raw: string | null): RoutineStoreState | null {
   try {
     const parsed = JSON.parse(raw) as RoutineStoreState;
     if (parsed && parsed.settings && Array.isArray(parsed.lifeDimensions)) {
+      if (Array.isArray(parsed.timeEntries)) {
+        parsed.timeEntries = sanitizeTimeEntries(parsed.timeEntries);
+      }
       return parsed;
     }
   } catch {
@@ -1004,10 +1008,16 @@ function reduceCoachMemoryOps(
     ) => {
       const nowIso = new Date().toISOString();
       setState((prev: RoutineStoreState) => {
-        // Close any active entry first
-        const closed = prev.timeEntries.map((e: TimeEntry) =>
-          e.endAt === null ? { ...e, endAt: nowIso } : e
-        );
+        // Close any active entry first and resolve overlaps safely
+        let currentEntries = prev.timeEntries;
+        const activeEntries = currentEntries.filter((e: TimeEntry) => e.endAt === null);
+        activeEntries.forEach((active: TimeEntry) => {
+          currentEntries = resolveOverlaps(
+            currentEntries,
+            { ...active, endAt: nowIso },
+            nowIso
+          ).entries;
+        });
         const plannedEndAt = computePlannedEndAt(
           category,
           nowIso,
@@ -1024,6 +1034,7 @@ function reduceCoachMemoryOps(
           plannedEndAt,
           source: 'checkin',
         };
+        const nextEntries = resolveOverlaps(currentEntries, newEntry, nowIso).entries;
         const nextPlans = options?.planId
           ? prev.learningPlans.map((p: LearningPlan) =>
               p.id === options.planId ? { ...p, lastUsedAt: nowIso } : p
@@ -1032,7 +1043,7 @@ function reduceCoachMemoryOps(
 
         return {
           ...prev,
-          timeEntries: [...closed, newEntry],
+          timeEntries: nextEntries,
           learningPlans: nextPlans,
         };
       });
@@ -1046,9 +1057,11 @@ function reduceCoachMemoryOps(
     setState((prev: RoutineStoreState) => {
       const current = prev.timeEntries.find((e: TimeEntry) => e.endAt === null);
       if (!current) return prev;
-      const updated = prev.timeEntries.map((e: TimeEntry) =>
-        e.id === current.id ? { ...e, endAt: finishIso } : e
-      );
+      const updated = resolveOverlaps(
+        prev.timeEntries,
+        { ...current, endAt: finishIso },
+        finishIso
+      ).entries;
       const nextState: RoutineStoreState = { ...prev, timeEntries: updated };
 
       // Immediately auto-evaluate today's non-manual practicing/stabilized routines

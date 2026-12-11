@@ -40,11 +40,12 @@ async function main() {
   });
 
   try {
-    const [patrolMod, memMod, coachMod, presetsMod] = await Promise.all([
+    const [patrolMod, memMod, coachMod, presetsMod, engineMod] = await Promise.all([
       vite.ssrLoadModule('/client/src/agent/actionPatrol.ts'),
       vite.ssrLoadModule('/client/src/agent/memoryBuilder.ts'),
       vite.ssrLoadModule('/client/src/utils/aiCoach.ts'),
       vite.ssrLoadModule('/client/src/data/presets.ts'),
+      vite.ssrLoadModule('/client/src/utils/routineEngine.ts'),
     ]);
 
     const { patrolCoachActions, formatActionReceiptsForHistory } = patrolMod;
@@ -57,6 +58,7 @@ async function main() {
       buildToolAwareHistoryMessages,
     } = coachMod;
     const { buildPresetState } = presetsMod;
+    const { resolveOverlaps, sanitizeTimeEntries, computeDaySummary } = engineMod;
 
     const today = dayjs().format('YYYY-MM-DD');
     const state = buildPresetState('calibration');
@@ -464,7 +466,86 @@ async function main() {
     assert.equal(histMsgs[2].role, 'tool');
     console.log('✓ 14. Multi-turn history uses native OpenAI tool_calls + role:tool');
 
-    console.log('\nALL 14 PATROL CHECKS PASSED');
+    // 15. Backfilling sleep while an ongoing sleep timer is running must replace/close it (no 15h double-count)
+    const now1033 = dayjs('2026-12-11 10:33:00').toISOString();
+    const ongoingSleep = {
+      id: 'te_sleep_live',
+      category: 'sleep',
+      startAt: dayjs('2026-12-11 01:33:00').toISOString(),
+      endAt: null,
+      source: 'checkin',
+    };
+    const backfillSleep = {
+      id: 'te_sleep_bf',
+      category: 'sleep',
+      startAt: dayjs('2026-12-11 01:33:00').toISOString(),
+      endAt: dayjs('2026-12-11 09:00:00').toISOString(),
+      source: 'backfill',
+    };
+    const afterSleepBackfill = resolveOverlaps([ongoingSleep], backfillSleep, now1033).entries;
+    assert.equal(afterSleepBackfill.length, 1);
+    assert.equal(afterSleepBackfill[0].endAt, backfillSleep.endAt);
+    const sum15 = computeDaySummary('2026-12-11', afterSleepBackfill, now1033);
+    assert.equal(sum15.sleepMinutes, 447); // 01:33 -> 09:00 = 7h27m
+    console.log('✓ 15. Backfilling sleep closes overlapping ongoing sleep timer without double-counting');
+
+    // 16. Editing an ongoing work entry start time replaces it in-place (no duplicate ID) & clips overlapped sleep
+    const closedSleep1031 = {
+      id: 'te_sleep_old',
+      category: 'sleep',
+      startAt: dayjs('2026-12-11 01:33:00').toISOString(),
+      endAt: dayjs('2026-12-11 10:31:00').toISOString(),
+      source: 'checkin',
+    };
+    const liveWork1031 = {
+      id: 'te_work_live',
+      category: 'work',
+      startAt: dayjs('2026-12-11 10:31:00').toISOString(),
+      endAt: null,
+      source: 'checkin',
+    };
+    const editedWork0900 = {
+      ...liveWork1031,
+      startAt: dayjs('2026-12-11 09:00:00').toISOString(),
+    };
+    const afterWorkEdit = resolveOverlaps(
+      [closedSleep1031, liveWork1031],
+      editedWork0900,
+      now1033,
+    ).entries;
+    assert.equal(afterWorkEdit.length, 2);
+    const activeAfterEdit = afterWorkEdit.filter((e) => e.endAt === null);
+    assert.equal(activeAfterEdit.length, 1);
+    assert.equal(dayjs(activeAfterEdit[0].startAt).format('HH:mm'), '09:00');
+    assert.equal(dayjs(afterWorkEdit[0].endAt).format('HH:mm'), '09:00');
+    const sum16 = computeDaySummary('2026-12-11', afterWorkEdit, now1033);
+    assert.equal(sum16.sleepMinutes, 447);
+    assert.equal(sum16.workMinutes, 93); // 09:00 -> 10:33
+    console.log('✓ 16. Editing ongoing work start time replaces in-place & clips overlapped sleep');
+
+    // 17. sanitizeTimeEntries self-heals corrupted duplicate-ID + overlapping 15.1h sleep state
+    const corrupted = [
+      {
+        id: 'te_sleep_bf',
+        category: 'sleep',
+        startAt: dayjs('2026-12-11 03:00:00').toISOString(),
+        endAt: dayjs('2026-12-11 09:00:00').toISOString(),
+        source: 'backfill',
+      },
+      closedSleep1031,
+      liveWork1031,
+      editedWork0900, // duplicate id appended by legacy bug
+    ];
+    const healed = sanitizeTimeEntries(corrupted, now1033);
+    const healedActive = healed.filter((e) => e.endAt === null);
+    assert.equal(healedActive.length, 1);
+    assert.equal(dayjs(healedActive[0].startAt).format('HH:mm'), '09:00');
+    const sum17 = computeDaySummary('2026-12-11', healed, now1033);
+    assert.equal(sum17.sleepMinutes, 447);
+    assert.equal(sum17.workMinutes, 93);
+    console.log('✓ 17. sanitizeTimeEntries self-healed legacy 15.1h overlap & duplicate ongoing work');
+
+    console.log('\nALL 17 PATROL CHECKS PASSED');
   } finally {
     await vite.close();
   }

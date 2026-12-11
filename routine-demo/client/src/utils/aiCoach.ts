@@ -34,6 +34,7 @@ import {
   computeWeeklyMetrics,
   formatDuration,
   minutesToHHMM,
+  resolveOverlaps,
   todayStr,
 } from './routineEngine';
 
@@ -1189,7 +1190,8 @@ function advanceVirtualStateWithAction(
     };
   }
   if (action.type === 'log_entries') {
-    const addedEntries: TimeEntry[] = action.entries.map((item, idx) => {
+    let nextEntries = prev.timeEntries;
+    action.entries.forEach((item, idx) => {
       const endD = dayjs(`${todayDate} ${item.endHHMM}:00`);
       let startD = dayjs(`${todayDate} ${item.startHHMM}:00`);
       if (
@@ -1198,18 +1200,18 @@ function advanceVirtualStateWithAction(
       ) {
         startD = startD.subtract(1, 'day');
       }
-      return {
+      nextEntries = resolveOverlaps(nextEntries, {
         id: `virt_te_${Date.now()}_${idx}`,
         category: item.category,
         startAt: startD.toISOString(),
         endAt: endD.toISOString(),
         source: 'backfill',
         note: item.note,
-      };
+      }).entries;
     });
     return {
       ...prev,
-      timeEntries: [...prev.timeEntries, ...addedEntries],
+      timeEntries: nextEntries,
     };
   }
   return prev;
