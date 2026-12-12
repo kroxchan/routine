@@ -127,6 +127,7 @@ export function getDayTargets(
 export interface DaySummary {
   date: string;
   sleepMinutes: number;
+  napMinutes: number;
   inDaySleepMinutes: number;
   workMinutes: number;
   learnMinutes: number;
@@ -142,10 +143,77 @@ export interface DaySummary {
   workEndMinutes: number | null;
 }
 
+const NAP_NOTE_REGEX = /午睡|午觉|小睡|打盹|午休|补觉|nap/i;
+
+/**
+ * Determines whether a sleep entry is a daytime nap rather than overnight main sleep.
+ * Rules:
+ * 1. Explicit nap keyword in note (午睡/午觉/小睡/打盹/午休/nap) -> true.
+ * 2. Starts between 11:00 and 19:59 local time AND duration < 210 min (3.5h) -> true.
+ *    (Overnight/late sleepers starting at e.g. 04:00 or sleeping >= 3.5h stay main sleep.)
+ */
+export function isNapSleepEntry(
+  entry: Pick<TimeEntry, 'category' | 'startAt'> & {
+    endAt?: string | null;
+    note?: string;
+  },
+  nowMs: number = Date.now()
+): boolean {
+  if (entry.category !== 'sleep') return false;
+  if (entry.note && NAP_NOTE_REGEX.test(entry.note)) return true;
+
+  const startD = dayjs(entry.startAt);
+  const endMs = entry.endAt ? dayjs(entry.endAt).valueOf() : nowMs;
+  const durMin = Math.max(0, Math.round((endMs - startD.valueOf()) / 60000));
+  const startMin = startD.hour() * 60 + startD.minute();
+  const isDaytimeStart = startMin >= 11 * 60 && startMin < 20 * 60;
+  return isDaytimeStart && durMin < 210;
+}
+
+/**
+ * Picks the single overnight main sleep entry attributed to `dateStr`,
+ * ignoring daytime naps so trend charts, habit checks, and AI Coach never
+ * treat an afternoon nap as overnight bedtime or morning wake-up time.
+ */
+export function pickMainSleepForDate(
+  dateStr: string,
+  entries: TimeEntry[],
+  nowIso?: string
+): TimeEntry | null {
+  const nowMs = nowIso ? dayjs(nowIso).valueOf() : Date.now();
+  const candidates: Array<{ entry: TimeEntry; durMin: number; endMs: number }> = [];
+
+  entries.forEach((entry: TimeEntry) => {
+    if (entry.category !== 'sleep') return;
+    const startMs = dayjs(entry.startAt).valueOf();
+    const endMs = entry.endAt ? dayjs(entry.endAt).valueOf() : nowMs;
+    if (endMs <= startMs) return;
+
+    const wakeDate = dayjs(endMs).format('YYYY-MM-DD');
+    const startDate = dayjs(startMs).format('YYYY-MM-DD');
+    const isOngoingTodaySleep =
+      entry.endAt === null && (wakeDate === dateStr || startDate === dateStr);
+
+    if (wakeDate !== dateStr && !isOngoingTodaySleep) return;
+    if (isNapSleepEntry(entry, nowMs)) return;
+
+    candidates.push({
+      entry,
+      durMin: Math.round((endMs - startMs) / 60000),
+      endMs,
+    });
+  });
+
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => b.durMin - a.durMin || a.endMs - b.endMs);
+  return candidates[0].entry;
+}
+
 /**
  * PRD 5.1 + 00:00 Daily Reset & Realtime 24h Accounting:
  * - Natural day 00:00-24:00 (1440 min), entries crossing midnight split at 00:00
  * - Sleep attributed to wake-up date (or ongoing sleep today)
+ * - wakeTimeMinutes / bedTimeMinutes strictly derive from overnight main sleep (naps excluded)
  * - Every elapsed minute since 00:00 not in Sleep/Work/Learn automatically flows into Life
  */
 export function computeDaySummary(
@@ -159,6 +227,7 @@ export function computeDaySummary(
   const today = dayjs(nowMs).format('YYYY-MM-DD');
 
   let sleepMinutes = 0;
+  let napMinutes = 0;
   let inDaySleepMinutes = 0;
   let workMinutes = 0;
   let learnMinutes = 0;
@@ -167,6 +236,8 @@ export function computeDaySummary(
   let bedTimeMinutes: number | null = null;
   let workEndMinutes: number | null;
   workEndMinutes = null;
+
+  const mainSleep = pickMainSleepForDate(dateStr, entries, nowIso);
 
   entries.forEach((entry: TimeEntry) => {
     const startMs = dayjs(entry.startAt).valueOf();
@@ -183,6 +254,9 @@ export function computeDaySummary(
       if (wakeDate === dateStr || isOngoingTodaySleep) {
         const durMin = Math.round((endMs - startMs) / 60000);
         sleepMinutes += durMin;
+        if (isNapSleepEntry(entry, nowMs)) {
+          napMinutes += durMin;
+        }
 
         // Portion of sleep falling within today [00:00, 24:00]
         const cStart = Math.max(startMs, dayStart);
@@ -190,15 +264,6 @@ export function computeDaySummary(
         if (cEnd > cStart) {
           inDaySleepMinutes += Math.round((cEnd - cStart) / 60000);
         }
-
-        if (entry.endAt !== null) {
-          const wakeD = dayjs(endMs);
-          wakeTimeMinutes = wakeD.hour() * 60 + wakeD.minute();
-        }
-        const bedD = dayjs(startMs);
-        const bedDate = bedD.format('YYYY-MM-DD');
-        const rawBed = bedD.hour() * 60 + bedD.minute();
-        bedTimeMinutes = bedDate === dateStr ? rawBed : rawBed - 1440;
       }
       return;
     }
@@ -223,6 +288,17 @@ export function computeDaySummary(
       explicitLifeMinutes += mins;
     }
   });
+
+  if (mainSleep) {
+    const mainStart = dayjs(mainSleep.startAt);
+    const bedDate = mainStart.format('YYYY-MM-DD');
+    const rawBed = mainStart.hour() * 60 + mainStart.minute();
+    bedTimeMinutes = bedDate === dateStr ? rawBed : rawBed - 1440;
+    if (mainSleep.endAt !== null) {
+      const wakeD = dayjs(mainSleep.endAt);
+      wakeTimeMinutes = wakeD.hour() * 60 + wakeD.minute();
+    }
+  }
 
   const isToday = dateStr === today;
   const isPast = dateStr < today;
@@ -263,6 +339,7 @@ export function computeDaySummary(
   return {
     date: dateStr,
     sleepMinutes,
+    napMinutes,
     inDaySleepMinutes,
     workMinutes,
     learnMinutes,
@@ -457,6 +534,11 @@ export function computePlannedEndAt(
   );
 
   if (category === 'sleep') {
+    // Daytime nap window (11:00-19:30): default planned end is 45 min instead of next morning wake time
+    const startMin = start.hour() * 60 + start.minute();
+    if (startMin >= 11 * 60 && startMin < 19 * 60 + 30) {
+      return start.add(45, 'minute').toISOString();
+    }
     const wakeAdj = practicing.find(
       (a: Adjustment) => a.checkType === 'wakeBefore'
     );

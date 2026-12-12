@@ -28,7 +28,7 @@ import {
   saveWebPushSubscription,
   sendCustomRoutinePush,
 } from '../../api/routine';
-import { formatDuration } from '../../utils/routineEngine';
+import { formatDuration, isNapSleepEntry } from '../../utils/routineEngine';
 import {
   applyCircadianCssVars,
   CIRCADIAN_THEMES,
@@ -180,10 +180,16 @@ export const MobileShell: React.FC = () => {
 
     let event: StateTransitionEvent | null = null;
     if (prev?.category === 'sleep' && curr?.category !== 'sleep') {
-      event = { type: 'wake', prevCategory: 'sleep', prevDurationMin };
-    } else if (curr?.category === 'sleep') {
+      const wasNap = isNapSleepEntry(prev, Date.now());
       event = {
-        type: 'sleep',
+        type: wasNap ? 'nap_end' : 'wake',
+        prevCategory: 'sleep',
+        prevDurationMin,
+      };
+    } else if (curr?.category === 'sleep') {
+      const isNapNow = isNapSleepEntry(curr, Date.now());
+      event = {
+        type: isNapNow ? 'nap_start' : 'sleep',
         prevCategory: prev?.category ?? null,
         prevDurationMin,
       };

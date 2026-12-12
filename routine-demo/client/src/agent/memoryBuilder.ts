@@ -14,8 +14,10 @@ import {
   getAdjustmentStats,
   getDayMode,
   getDayTargets,
+  isNapSleepEntry,
   minutesToHHMM,
   parseHHMMToMinutes,
+  pickMainSleepForDate,
   todayStr,
 } from '../utils/routineEngine';
 
@@ -36,14 +38,9 @@ export function evaluateCommitmentAgainstState(
   const target = (commitment.targetValue ?? '').trim();
 
   if (vType === 'wakeBefore' && /^\d{2}:\d{2}$/.test(target)) {
-    const sleepEntry = state.timeEntries.find(
-      (e) =>
-        e.category === 'sleep' &&
-        e.endAt !== null &&
-        dayjs(e.endAt).format('YYYY-MM-DD') === due,
-    );
+    const sleepEntry = pickMainSleepForDate(due, state.timeEntries);
     if (!sleepEntry || !sleepEntry.endAt) {
-      return { verified: 'pending', detail: `待对照 ${due} 起床记录` };
+      return { verified: 'pending', detail: `待对照 ${due} 主睡眠起床记录` };
     }
     const wakeHHMM = dayjs(sleepEntry.endAt).format('HH:mm');
     const kept = parseHHMMToMinutes(wakeHHMM) <= parseHHMMToMinutes(target);
@@ -54,14 +51,9 @@ export function evaluateCommitmentAgainstState(
   }
 
   if (vType === 'bedBefore' && /^\d{2}:\d{2}$/.test(target)) {
-    const sleepEntry = state.timeEntries.find((e) => {
-      if (e.category !== 'sleep') return false;
-      const startDate = dayjs(e.startAt).format('YYYY-MM-DD');
-      const endDate = e.endAt ? dayjs(e.endAt).format('YYYY-MM-DD') : '';
-      return endDate === due || startDate === due;
-    });
+    const sleepEntry = pickMainSleepForDate(due, state.timeEntries);
     if (!sleepEntry) {
-      return { verified: 'pending', detail: `待对照 ${due} 前入睡记录` };
+      return { verified: 'pending', detail: `待对照 ${due} 主睡眠入睡记录` };
     }
     const bedHHMM = dayjs(sleepEntry.startAt).format('HH:mm');
     const kept = normalizeBedMinutes(bedHHMM) <= normalizeBedMinutes(target);
@@ -135,16 +127,44 @@ export function buildTodayMemorySlice(
       const sStr = dayjs(e.startAt).format('MM-DD HH:mm');
       const eStr = e.endAt ? dayjs(e.endAt).format('HH:mm') : '进行中';
       const note = e.note ? `(${e.note})` : '';
-      return `[id:${e.id}] ${e.category} ${sStr}~${eStr}${note}`;
+      const catTag =
+        e.category === 'sleep' && isNapSleepEntry(e, now.valueOf())
+          ? 'sleep(午睡/小睡)'
+          : e.category;
+      return `[id:${e.id}] ${catTag} ${sStr}~${eStr}${note}`;
     });
 
   const todayReview = state.dailyReviews.find((r) => r.date === today);
+  const activeIsNap =
+    activeEntry && activeEntry.category === 'sleep' && isNapSleepEntry(activeEntry, now.valueOf());
+  const activeCatText = activeEntry
+    ? activeIsNap
+      ? '午睡/小睡'
+      : activeEntry.category
+    : '';
+  const sleepDetailParts: string[] = [];
+  if (summary.bedTimeMinutes !== null || summary.wakeTimeMinutes !== null) {
+    const bedStr =
+      summary.bedTimeMinutes !== null
+        ? minutesToHHMM((summary.bedTimeMinutes + 1440) % 1440)
+        : '未知';
+    const wakeStr =
+      summary.wakeTimeMinutes !== null
+        ? minutesToHHMM(summary.wakeTimeMinutes)
+        : '进行中';
+    sleepDetailParts.push(`主睡眠 ${bedStr}~${wakeStr}`);
+  }
+  if (summary.napMinutes > 0) {
+    sleepDetailParts.push(`白天午睡 ${formatDuration(summary.napMinutes)}（午睡不算夜间睡眠/起床时间）`);
+  }
+  const sleepDetailSuffix =
+    sleepDetailParts.length > 0 ? `（${sleepDetailParts.join('，')}）` : '';
 
   return [
     '### [TODAY] 今日实时现场（单日有界切片）',
     `- 当前时间：${today} ${now.format('HH:mm')}（${weekday}，今日模式：${dayMode === 'holiday' ? '休息日（免计工作）' : '工作日'}）`,
-    `- 此刻状态：${activeEntry ? `正在「${activeEntry.category}」[id:${activeEntry.id}]（自 ${dayjs(activeEntry.startAt).format('HH:mm')} 起，已 ${formatDuration(activeElapsedMin)}）` : '未显式计时（自然生活态）'}`,
-    `- 今日已计时长（00:00 起）：睡眠 ${formatDuration(summary.sleepMinutes)} / ${targets.sleepTargetHours}h；工作 ${formatDuration(summary.workMinutes)} / ${targets.workTargetHours}h；学习 ${formatDuration(summary.learnMinutes)} / ${targets.learnTargetHours}h；生活 ${formatDuration(summary.lifeMinutes ?? summary.autoLifeMinutes)}`,
+    `- 此刻状态：${activeEntry ? `正在「${activeCatText}」[id:${activeEntry.id}]（自 ${dayjs(activeEntry.startAt).format('HH:mm')} 起，已 ${formatDuration(activeElapsedMin)}）` : '未显式计时（自然生活态）'}`,
+    `- 今日已计时长（00:00 起）：睡眠 ${formatDuration(summary.sleepMinutes)} / ${targets.sleepTargetHours}h${sleepDetailSuffix}；工作 ${formatDuration(summary.workMinutes)} / ${targets.workTargetHours}h；学习 ${formatDuration(summary.learnMinutes)} / ${targets.learnTargetHours}h；生活 ${formatDuration(summary.lifeMinutes ?? summary.autoLifeMinutes)}`,
     `- 今日时间线：${todayEntries.length > 0 ? todayEntries.join('；') : '暂无记录'}`,
     `- 今日晚间收尾：${todayReview ? `已完成（微笑：「${todayReview.smile || '无'}」）` : '尚未完成'}`,
   ].join('\n');

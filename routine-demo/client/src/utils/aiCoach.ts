@@ -1509,7 +1509,14 @@ export async function sendCoachMessage(
   };
 }
 
-export type StateTransitionEventType = 'wake' | 'work' | 'learn' | 'life' | 'sleep';
+export type StateTransitionEventType =
+  | 'wake'
+  | 'work'
+  | 'learn'
+  | 'life'
+  | 'sleep'
+  | 'nap_start'
+  | 'nap_end';
 
 export interface StateTransitionEvent {
   type: StateTransitionEventType;
@@ -1523,14 +1530,18 @@ const TRANSITION_TITLE: Record<StateTransitionEventType, string> = {
   learn: '切入学习 · 教练',
   life: '收工进生活 · 教练',
   sleep: '睡前收口 · 教练',
+  nap_start: '午休小睡 · 教练',
+  nap_end: '午休醒来 · 教练',
 };
 
 const TRANSITION_INSTRUCTION: Record<StateTransitionEventType, string> = {
-  wake: '用户刚刚结束睡眠起床。用 1 句真实作息事实 + 1 句 Dan Koe 风格追问（今天哪 1 件高杠杆的事做完，今晚才不会靠刷手机找补），总共 ≤ 55 字。',
+  wake: '用户刚刚结束夜间主睡眠起床。用 1 句真实作息事实 + 1 句 Dan Koe 风格追问（今天哪 1 件高杠杆的事做完，今晚才不会靠刷手机找补），总共 ≤ 55 字。',
   work: '用户刚刚切入工作状态。用 1 句防空转提醒 + 1 句指向其本月重点/核心产出的收束追问，总共 ≤ 55 字。',
   learn: '用户刚刚切入学习状态。把这次学习与「正在成为的身份」挂钩，提醒只开一个窗口深钻，总共 ≤ 55 字。',
   life: '用户刚从工作/学习收工进入生活。先肯定已专注时长，再给 1 句清醒提醒：别无意识滑进手机屏幕，把这段时间留给真实生活，总共 ≤ 55 字。',
-  sleep: '用户刚刚切入睡眠准备睡觉。极简收口、零羞耻、不提问题、不让人清醒，只给一句安静有力的晚安收尾，严格 ≤ 32 字。',
+  sleep: '用户刚刚切入夜间睡眠准备睡觉。极简收口、零羞耻、不提问题、不让人清醒，只给一句安静有力的晚安收尾，严格 ≤ 32 字。',
+  nap_start: '用户白天切入午休/小睡（不是晚上睡觉！严禁说晚安或当成熬夜）。极简 1 句提醒安心小睡 20–45 分钟给下午回血，不提问题，严格 ≤ 32 字。',
+  nap_end: '用户刚刚结束白天午睡醒来（不是早上起床！严禁当成下午才起床点评）。简短肯定午休充电，给 1 句轻快的下午启动切入句，总共 ≤ 48 字。',
 };
 
 /**

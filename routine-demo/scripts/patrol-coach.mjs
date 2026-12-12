@@ -58,7 +58,12 @@ async function main() {
       buildToolAwareHistoryMessages,
     } = coachMod;
     const { buildPresetState } = presetsMod;
-    const { resolveOverlaps, sanitizeTimeEntries, computeDaySummary } = engineMod;
+    const {
+      resolveOverlaps,
+      sanitizeTimeEntries,
+      computeDaySummary,
+      isNapSleepEntry,
+    } = engineMod;
 
     const today = dayjs().format('YYYY-MM-DD');
     const state = buildPresetState('calibration');
@@ -545,7 +550,45 @@ async function main() {
     assert.equal(sum17.workMinutes, 93);
     console.log('✓ 17. sanitizeTimeEntries self-healed legacy 15.1h overlap & duplicate ongoing work');
 
-    console.log('\nALL 17 PATROL CHECKS PASSED');
+    // 18. Daytime nap must NOT overwrite overnight main sleep bed/wake times in trends or coach memory
+    const now1630 = dayjs('2026-12-12 16:30:00').toISOString();
+    const overnightSleep = {
+      id: 'te_sleep_main',
+      category: 'sleep',
+      startAt: dayjs('2026-12-12 01:30:00').toISOString(),
+      endAt: dayjs('2026-12-12 09:00:00').toISOString(),
+      source: 'checkin',
+    };
+    const afternoonNap = {
+      id: 'te_sleep_nap',
+      category: 'sleep',
+      startAt: dayjs('2026-12-12 14:00:00').toISOString(),
+      endAt: dayjs('2026-12-12 15:10:00').toISOString(),
+      source: 'checkin',
+    };
+    assert.equal(isNapSleepEntry(overnightSleep, dayjs(now1630).valueOf()), false);
+    assert.equal(isNapSleepEntry(afternoonNap, dayjs(now1630).valueOf()), true);
+    const sum18 = computeDaySummary('2026-12-12', [overnightSleep, afternoonNap], now1630);
+    assert.equal(sum18.wakeTimeMinutes, 9 * 60); // 09:00, NOT 15:10!
+    assert.equal(sum18.bedTimeMinutes, 90); // 01:30, NOT 14:00!
+    assert.equal(sum18.napMinutes, 70);
+    assert.equal(sum18.sleepMinutes, 450 + 70);
+    const stateWithNap = buildPresetState('demo');
+    stateWithNap.timeEntries = [overnightSleep, afternoonNap];
+    const memWithNap = buildDynamicMemoryMarkdown(stateWithNap, now1630);
+    assert.match(memWithNap, /sleep\(午睡\/小睡\)/);
+    assert.match(memWithNap, /主睡眠 01:30~09:00/);
+    assert.match(memWithNap, /白天午睡/);
+    console.log('✓ 18. Daytime nap excluded from main bed/wake trends & explicitly labeled in coach memory');
+
+    // 19. Day with ONLY a daytime nap (no logged overnight sleep) leaves wake/bed times null
+    const sum19 = computeDaySummary('2026-12-12', [afternoonNap], now1630);
+    assert.equal(sum19.wakeTimeMinutes, null);
+    assert.equal(sum19.bedTimeMinutes, null);
+    assert.equal(sum19.napMinutes, 70);
+    console.log('✓ 19. Nap-only day does not fabricate afternoon wake/bed times');
+
+    console.log('\nALL 19 PATROL CHECKS PASSED');
   } finally {
     await vite.close();
   }
